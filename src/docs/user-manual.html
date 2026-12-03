@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BoronTeX User Manual — by Dining Philosophers</title>
+<style>
+  :root{ --ink:#10262c; --muted:#4a6b74; --accent:#0c5263; --fill:#eef4f5; --border:#c9dbde; --radius:12px; }
+  *{ box-sizing:border-box; }
+  body{ font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; color:var(--ink);
+        max-width:860px; margin:0 auto; padding:24px 18px 80px; line-height:1.7; background:#fff; }
+  header.hero{ background:#052128; color:#f2f7f7; border-radius:16px; padding:28px 26px; margin-bottom:26px; }
+  header.hero h1{ margin:0 0 6px; font-size:28px; letter-spacing:-.3px; }
+  header.hero p{ margin:4px 0; color:#9ebac1; }
+  nav.toc{ background:var(--fill); border:1px solid var(--border); border-radius:var(--radius); padding:16px 20px; margin:0 0 30px; }
+  nav.toc b{ display:block; margin-bottom:6px; }
+  nav.toc ol{ margin:6px 0; padding-left:22px; }
+  nav.toc a{ color:var(--accent); }
+  h2{ margin-top:38px; padding-top:14px; border-top:2px solid var(--fill); font-size:22px; }
+  h3{ font-size:17px; margin-bottom:4px; }
+  figure{ margin:16px 0 22px; border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; background:#fff; }
+  figure img{ display:block; width:100%; height:auto; }
+  figcaption{ font-size:13px; color:var(--muted); padding:10px 14px; background:var(--fill); }
+  code{ font-family:ui-monospace,Menlo,Consolas,monospace; background:var(--fill); padding:1px 6px; border-radius:6px; font-size:.92em; }
+  pre{ background:#052128; color:#c8f0ff; padding:14px 16px; border-radius:10px; overflow:auto; font-size:13px; }
+  table{ border-collapse:collapse; width:100%; font-size:14.5px; margin:12px 0; }
+  td,th{ border:1px solid var(--border); padding:8px 10px; text-align:left; }
+  th{ background:var(--fill); }
+  .tip{ background:#f2fdff; border-left:4px solid #22d3ee; padding:10px 14px; border-radius:0 10px 10px 0; margin:14px 0; }
+  .warn{ background:#fff8ec; border-left:4px solid #f59e0b; padding:10px 14px; border-radius:0 10px 10px 0; margin:14px 0; }
+  footer{ margin-top:44px; color:var(--muted); font-size:13px; }
+  @media print{ nav.toc{ break-inside:avoid; } figure{ break-inside:avoid; } body{ padding:0; } }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <h1>BoronTeX User Manual</h1>
+  <p>by Dining Philosophers · online LaTeX editor with live preview, offline PDF and AI help</p>
+  <p style="font-size:13px">Applies to the current app version. Every picture below is a real screenshot, taken in order.</p>
+</header>
+
+<nav class="toc"><b>Contents</b><ol>
+  <li><a href="#start">Start here: the workspace</a></li>
+  <li><a href="#editor">Writing LaTeX (editor, autocomplete, spellcheck)</a></li>
+  <li><a href="#preview">Preview, click-to-source, zoom</a></li>
+  <li><a href="#errors">Finding and fixing errors (Logs tab)</a></li>
+  <li><a href="#save">Saving, opening and exporting (TEX, HTML, PDF, print)</a></li>
+  <li><a href="#templates">Starting from a template</a></li>
+  <li><a href="#tools">Tools: symbols, snippets, quick actions</a></li>
+  <li><a href="#cheatsheet">The cheat sheet (help modal)</a></li>
+  <li><a href="#ai">AI LaTeX Copilot</a></li>
+  <li><a href="#media">Media Studio: AI images, diagrams, TikZ, figures</a></li>
+  <li><a href="#logs">Logs, session history and downloads</a></li>
+  <li><a href="#info">Info tab, privacy mode and learning LaTeX</a></li>
+  <li><a href="#mobile">Phones and narrow screens</a></li>
+  <li><a href="#offline">Working offline</a></li>
+  <li><a href="#faq">Troubleshooting</a></li>
+</ol></nav>
+
+<h2 id="start">1. Start here: the workspace</h2>
+<figure><img src="./images/manual-workspace.png" alt="BoronTeX main workspace with editor on the left and live preview on the right"><figcaption>The workspace: LaTeX code on the left, live paper preview on the right. Everything compiles as you type.</figcaption></figure>
+<p>The screen has three parts: the <b>top bar</b> (file name, status pills, action buttons), the <b>editor</b> (your LaTeX code), and the <b>preview</b> (the finished paper). Type on the left and the right side updates by itself within a second — there is no build button to press, though <b>Compile</b> forces an instant rebuild.</p>
+<div class="tip">First visit? Just edit the starter document: change the title, your name, and the section text, and watch the preview follow along.</div>
+
+<h2 id="editor">2. Writing LaTeX</h2>
+<h3>Autocomplete</h3>
+<p>Type a backslash (for example <code>\sec</code>) and a suggestion box appears. <b>Up/Down</b> moves, <b>Enter</b> or <b>Tab</b> accepts, <b>Esc</b> dismisses. After <code>\begin{</code> it suggests environment names. Accepting places the cursor inside the braces, ready to type.</p>
+<h3>Spellcheck</h3>
+<p>Possible typos get a red wavy underline. LaTeX commands, math, labels and file names are never flagged. Toggle with the <b>Spell</b> checkbox. Click any <code>[+]</code> word in the Logs tab to add it to your personal dictionary (saved on this device).</p>
+<h3>Status bar and shortcuts</h3>
+<table><tr><th>Action</th><th>How</th></tr>
+<tr><td>Save to this browser</td><td><code>Ctrl+S</code> (or the Save button, which also downloads a <code>.tex</code> file)</td></tr>
+<tr><td>Compile now</td><td><code>Ctrl+Enter</code> or the Compile button / chip</td></tr>
+<tr><td>Word and character counts</td><td>Bottom-left status bar, with cursor line and column</td></tr></table>
+
+<h2 id="preview">3. Preview, click-to-source, zoom</h2>
+<p>The preview header has three tabs: <b>Preview</b> (the paper), <b>Logs</b> (errors and history), <b>Info</b> (about, privacy, learning resources). The <b>− / ＋</b> buttons zoom the paper from 60% to 160%.</p>
+<div class="tip"><b>Click-to-source:</b> click any paragraph, heading, table cell, image or drawing in the preview and the editor cursor jumps straight to that source line (with a brief flash and a "Jumped to source" toast). Selecting text with the mouse never jumps, so copying is safe.</div>
+
+<h2 id="errors">4. Finding and fixing errors</h2>
+<figure><img src="./images/manual-logs.png" alt="Logs tab showing compile status, spelling line and session log"><figcaption>The Logs tab: compile result, spelling summary, tips, and the downloadable session history.</figcaption></figure>
+<p>When something is wrong, the status pill turns amber and the Logs tab lists each problem: unclosed braces, mismatched <code>\begin</code>/<code>\end</code>, odd dollar signs, likely typos, missing document parts. Fix the code and the list clears itself — a "Document is clean" entry confirms it.</p>
+
+<h2 id="save">5. Saving, opening and exporting</h2>
+<table><tr><th>Button</th><th>What it does</th></tr>
+<tr><td><b>Save</b></td><td>Saves to this browser <i>and</i> downloads a named <code>.tex</code> file</td></tr>
+<tr><td><b>Save .tex / Save .html</b> (toolbar)</td><td>Download only, using the file-name box</td></tr>
+<tr><td><b>Open / New</b></td><td>Open a <code>.tex</code>/<code>.txt</code> file (3&nbsp;MB max) or start fresh (asks first)</td></tr>
+<tr><td><b>PDF</b></td><td>Renders and downloads a PDF entirely on-device</td></tr>
+<tr><td><b>Print</b></td><td>System print dialog — choose "Save as PDF" as a fallback</td></tr></table>
+<div class="tip">Your work autosaves to this browser as you type, so a reload never loses it. The <code>.tex</code> download is your portable backup — keep it with any exported images.</div>
+
+<h2 id="templates">6. Starting from a template</h2>
+<p>Use the <b>Templates…</b> dropdown in the toolbar (or the Templates tab in Tools): Article, Report, Beamer slides, CV, Letter, Math showcase, Tables, Homework, Exam, Poster, Invoice, Book. Loading asks for confirmation if you have written more than a snippet, then compiles immediately.</p>
+
+<h2 id="tools">7. Tools: symbols, snippets, quick actions</h2>
+<figure><img src="./images/manual-tools.png" alt="Tools popup with Symbols, Snippets and Templates tabs and Quick actions"><figcaption>Tools popup: Symbols, Snippets and Templates tabs, plus one-click Compile, PDF export, Print and Clear.</figcaption></figure>
+<p>Press <b>Tools</b> in the top bar. <b>Symbols</b> inserts characters (math symbols are auto-wrapped in <code>$…$</code> outside math, so they always render). <b>Snippets</b> inserts full chunks — Equation, Table, Figure, Theorem, Proof, Footnote, References and more. <b>Quick actions</b> holds Compile, Export PDF, Print and Clear. If your cursor sits outside the document body, inserts land before <code>\end{document}</code> and the toast tells you.</p>
+
+<h2 id="cheatsheet">8. The cheat sheet</h2>
+<figure><img src="./images/manual-help.png" alt="Help modal with 37-cell LaTeX cheatsheet grouped by topic"><figcaption>Help modal: 37 copy-ready cells in 5 groups — setup, text, math, lists/tables/figures, blocks and slides.</figcaption></figure>
+<p>Press <b>?</b> any time. Every row shows the exact code to type for titles, sections, bold, sizes, colors, footnotes, links, fractions, sums, Greek letters, matrices, aligned equations, tables, booktabs rules, figures, theorems and beamer slides.</p>
+
+<h2 id="ai">9. AI LaTeX Copilot (needs internet)</h2>
+<figure><img src="./images/manual-ai.png" alt="AI LaTeX Copilot panel with mode picker, quick chips and greeting"><figcaption>LaTeX Copilot: pick a mode or a quick chip, ask in plain words, insert the returned code with one click.</figcaption></figure>
+<p>Open with the <b>AI</b> button (top bar or floating corner button). Choose a mode — Chat, Fix errors, Explain code, Generate LaTeX, Complete — or tap a quick chip (Fix, Explain, Table, Figure, Beamer). Answers stream in; fenced LaTeX gets <b>Insert code</b> and <b>Copy</b> buttons. Only the text you send leaves the device, and only to answer you.</p>
+<div class="warn">AI needs internet. Offline (or privacy mode ON) it politely refuses and reminds you that editing and PDF still work.</div>
+
+<h2 id="media">10. Media Studio: AI images, diagrams, TikZ, figures</h2>
+<figure><img src="./images/manual-media-image.png" alt="Media Studio Image tab with prompt box, style and resolution options"><figcaption>Media Studio, Image tab: describe art (or upload your own photo) and insert it as a real figure block.</figcaption></figure>
+<h3>AI images + your own photos</h3>
+<p>Describe the picture, pick a style preset and resolution, press <b>Generate</b> (10–60 s). <b>Upload image</b> takes PNG/JPG/WebP/GIF/SVG straight from your device — fully offline, even in privacy mode. Every result card offers <b>Download</b> and <b>Insert figure</b>, which pastes a captioned, labeled <code>\includegraphics</code> block and downloads the file beside your <code>.tex</code>. The <b>My figures</b> tab keeps your gallery; figures are cached on-device so preview and PDF resolve them without manual file handling.</p>
+<figure><img src="./images/manual-media-diagram.png" alt="Media Studio Diagram tab with rendered flowchart and export buttons"><figcaption>Media Studio, Diagram tab: presets render instantly; export SVG/PNG or insert as a figure. AI can write the diagram code for you.</figcaption></figure>
+<h3>Diagrams</h3>
+<p>Pick a preset (Flowchart, Sequence, Gantt, Pie, Mindmap) or describe one and press <b>Write with AI</b>. <b>Render</b> draws it, then <b>SVG</b>/<b>PNG</b> saves it or <b>Insert figure</b> drops it into the document (auto-downloading the file). If a download is ever swallowed by the browser, the export card's <b>Download again</b> / <b>Open</b> buttons recover it.</p>
+<h3>TikZ</h3>
+<p>Describe a drawing and press <b>Generate TikZ</b>, or paste your own <code>tikzpicture</code> into the editable box (a full standalone preamble is trimmed automatically). <b>Render</b> shows real vector output; <b>Insert at cursor</b> puts the code in the document where the preview renders it as graphics.</p>
+
+<h2 id="logs">11. Logs, session history and downloads</h2>
+<p>Below the issue list sits the <b>Session log</b>: the last compile messages, AI requests, network changes, exports and privacy toggles — newest first, kept in page memory only, never uploaded. <b>Download log</b> saves it as a timestamped text file for bug reports; <b>Clear</b> empties it. Click the status pill any time to jump here.</p>
+
+<h2 id="info">12. Info tab, privacy mode and learning LaTeX</h2>
+<figure><img src="./images/manual-info.png" alt="Info tab with logo, privacy switch, contributors, license and learning resource"><figcaption>Info tab: what BoronTeX is, contributors, license, privacy switch — and the LaTeX Primer learning resource.</figcaption></figure>
+<p><b>Privacy mode</b> (logo or switch): the app turns violet and <i>every</i> AI and engine download stops — editing, preview, PDF, templates and uploads keep working fully on-device. Click again to return to normal. New to LaTeX? The <b>LaTeX Primer (PDF)</b> link — a learning resource courtesy of the <b>University of Colorado</b> — is the recommended starting point.</p>
+
+<h2 id="mobile">13. Phones and narrow screens</h2>
+<figure><img src="./images/manual-mobile.png" alt="BoronTeX on a narrow phone screen with Tools Preview Compile Media toggle row"><figcaption>Phone layout: one column, second toggle row, 40-pixel touch targets, same features.</figcaption></figure>
+<p>Below 1100 px the app becomes one column with a second toggle row: <b>Tools</b> and <b>Preview</b> open overlays (tapping Preview again returns to code — the button stays tappable), <b>Compile</b> rebuilds, <b>Media</b> opens Media Studio. The top bar stays on one scrollable row and touch targets grow to 40 px.</p>
+
+<h2 id="offline">14. Working offline</h2>
+<p>Load the page once while online (this caches the editor, math and PDF engines), then disconnect: editing, preview, PDF/print, save, templates, symbols, spellcheck, uploads and logs all keep working. Only AI features and first-time engine downloads need the network — each says so plainly instead of failing silently. The status pill shows <b>● offline</b> while disconnected.</p>
+
+<h2 id="faq">15. Troubleshooting</h2>
+<table><tr><th>Symptom</th><th>Fix</th></tr>
+<tr><td>"Missing \documentclass" warning</td><td>Harmless — the preview adds it implicitly. Add a real preamble to silence it.</td></tr>
+<tr><td>Raw <code>\begin{equation}</code> text in preview</td><td>Cannot happen in current builds — equation/align environments render as numbered math. Reload if you see it.</td></tr>
+<tr><td>"Diagram engine not loaded"</td><td>Go online once to cache it, then Render again.</td></tr>
+<tr><td>TikZ shows a dashed box</td><td>Needs internet once for the engine; in privacy mode, turn privacy off to fetch it, then it works offline.</td></tr>
+<tr><td>Literal backslash-alpha text instead of α</td><td>You typed a math-only symbol in text — click it from Symbols and it auto-wraps in dollars.</td></tr>
+<tr><td>File won't open</td><td>3 MB max for Open; larger files should be split. Image uploads cap at 25 MB each.</td></tr>
+<tr><td>Nothing happens after AI Send</td><td>Check the status pill: offline or privacy mode blocks AI by design.</td></tr>
+<tr><td>Lost work?</td><td>Reload — autosave lives in this browser. Keep the <code>.tex</code> download as backup.</td></tr></table>
+
+<footer>BoronTeX by Dining Philosophers · Contributors: Uzzal Chandra Boissha (System Architect), Md. Mosaddek Al Hameem (Full Stack Developer) · Licensed under the GNU General Public License v3 (GPLv3) · Manual screenshots: real app captures, 1440×900 desktop + 390×844 phone.</footer>
+
+</body>
+</html>

@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<!-- PAGE MAP FOR BEGINNERS + STANDALONE NOTE: this file is the app shell, top to bottom: styles, top bar,
+     mobile bar, three column layout with tools plus editor plus preview, bottom status bar,
+     AI drawer (with AI settings), help modal, telemetry modal, toast popup, media modal,
+     hidden file pickers, script libraries.
+     STANDALONE (run.bat / src/standalone/serve.py): the downloadable zip adds
+     `<!DOCTYPE html>` + `<meta charset="utf-8">` as the first two lines so plain
+     `python -m http.server` serves UTF-8 correctly. They are stripped here because
+     the hosted page already sets encoding (and body must not contain them).
+     HOW TO MODIFY: to add a button, copy an existing button line, give it a unique id, then
+     wire that id in the bindUI function inside src app.js. Never put real LaTeX here. -->
+<link rel="stylesheet" href="src/styles.css">
+<!-- CodeMirror -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/material-darker.min.css">
+<!-- KaTeX -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+
+<!-- TOP BAR: logo, file name box, online pill, compile status pill, action buttons.
+     The AI button calls the public BoronTeX openAI function. Buttons with an id are wired
+     in bindUI. To add one, copy a button line and wire its id the same way. -->
+<div class="topbar">
+  <div class="brand">
+    <img class="logo-img" id="brandLogoImg" src="src/images/borontex-logo.png" alt="BoronTeX logo" title="BoronTeX">
+    <h1>BoronTeX<small>by Dining Philosophers · live preview · offline PDF · AI</small></h1>
+  </div>
+  <div class="docname" title="File name">
+    <input id="fileNameInput" value="main.tex" spellcheck="false">
+    <span id="saveStateEl" style="font-size:11px;color:var(--muted)">—</span>
+  </div>
+  <span id="netPill" class="pill ok">● online</span><span id="netDot" class="dot"></span>
+  <span id="compileStateEl" class="pill">ready</span>
+  <div class="top-actions">
+    <button class="btn small" id="toolsBtn" title="Show / hide tools">Tools</button>
+    <button class="btn small" id="newBtn">New</button>
+    <button class="btn small" id="openBtn">Open</button>
+    <button class="btn small" id="saveBtn">Save</button>
+    <button class="btn small" id="themeBtn" title="Switch appearance" aria-label="Switch appearance">Dark</button>
+    <button class="btn small" id="helpBtn">?</button>
+    <button class="btn primary small" id="compileBtn">Compile</button>
+    <button class="btn small success" id="pdfBtn">PDF</button>
+    <button class="btn ai small" id="aiFabTop" onclick="window.BoronTeX&&BoronTeX.openAI()">AI</button>
+    <button class="btn small warnb" id="mediaBtn">Media</button>
+  </div>
+</div>
+
+<!-- MOBILE BAR: slim Tools, Preview, Compile, Media row, visible only on narrow screens.
+     Preview toggles the preview overlay open and back. Wired to toggleMobile and compileNow. -->
+<div class="mobile-bar">
+  <button class="btn small" id="toolsToggleBtn" onclick="window.BoronTeX&&BoronTeX.toggleMobile('side')">Tools</button>
+  <button class="btn small" id="prevToggleBtn" onclick="window.BoronTeX&&BoronTeX.toggleMobile('preview')">Preview</button>
+  <button class="btn small primary" id="compileBtnM" onclick="window.BoronTeX&&BoronTeX.compileNow()">Compile</button>
+  <button class="btn small" onclick="document.querySelector('#mediaModal').hidden=false">Media</button>
+</div>
+
+<!-- THREE COLUMNS: tools sidebar, draggable gutter, editor, preview. On narrow screens the
+     sidebar and preview become overlays instead. Widths are set by the pane gutter code. -->
+<div class="layout">
+<!-- TOOLS SIDEBAR: hidden popup with Symbols, Snippets, Templates tabs plus Quick actions.
+     Opened by the ribbon Tools button. Tab clicks are wired in bindUI. Template rows call
+     the public loadTemplate function with the template name. -->
+  <!-- LEFT: tools -->
+  <div class="side-col">
+    <button class="iconbtn side-close" id="sideCloseBtn" title="Close tools">✕</button>
+    <div class="card" id="toolsCard" style="flex:1;min-height:0">
+      <div class="card-head" role="button" tabindex="0" aria-expanded="true" title="Show / hide tools">Tools <span class="sp"></span>
+        <span class="chev" aria-hidden="true">▾</span>
+      </div>
+      <div class="card-body">
+        <div class="side-tabs-row">
+          <div class="tabs" id="sideTabs">
+            <span class="tab active" data-side="sym">Symbols</span>
+            <span class="tab" data-side="snip">Snippets</span>
+            <span class="tab" data-side="tpl">Templates</span>
+          </div>
+        </div>
+        <div id="symCtn"></div>
+        <div id="snipCtn" hidden></div>
+        <div id="tplCtn" hidden>
+          <div class="list-item" onclick="window.BoronTeX.loadTemplate('article')"><b>Article</b><code>title, abstract, sections, table</code></div>
+          <div class="list-item" onclick="window.BoronTeX.loadTemplate('report')"><b>Report</b><code>chapters + toc</code></div>
+          <div class="list-item" onclick="window.BoronTeX.loadTemplate('beamer')"><b>Beamer slides</b><code>frames + theorem</code></div>
+          <div class="list-item" onclick="window.BoronTeX.loadTemplate('cv')"><b>CV / Resume</b><code>one-page</code></div>
+          <div class="list-item" onclick="window.BoronTeX.loadTemplate('letter')"><b>Letter</b><code>address + signature</code></div>
+          <div class="list-item" onclick="window.BoronTeX.loadTemplate('math')"><b>∑ Math showcase</b><code>theorems, align, matrices</code></div>
+          <div class="list-item" onclick="window.BoronTeX.loadTemplate('table')"><b>▦ Tables</b><code>booktabs + multicol</code></div>
+          <div class="list-item" onclick="window.BoronTeX.loadTemplate('homework')"><b>✎ Homework</b><code>problems + solutions</code></div>
+          <div class="list-item" onclick="window.BoronTeX.loadTemplate('exam')"><b>✓ Exam / Quiz</b><code>points + rough work</code></div>
+          <div class="list-item" onclick="window.BoronTeX.loadTemplate('poster')"><b>▤ Poster</b><code>title + results table</code></div>
+          <div class="list-item" onclick="window.BoronTeX.loadTemplate('invoice')"><b>$ Invoice</b><code>bill + booktabs totals</code></div>
+          <div class="list-item" onclick="window.BoronTeX.loadTemplate('book')"><b>▦ Book</b><code>chapters + equation</code></div>
+        </div>
+      </div>
+    </div>
+    <div class="card" id="quickCard" style="flex:none">
+      <div class="card-head" role="button" tabindex="0" aria-expanded="true" title="Show / hide quick actions">Quick actions <span class="sp"></span><span class="chev" aria-hidden="true">▾</span></div>
+      <div class="card-body" style="padding:10px;display:flex;gap:6px;flex-wrap:wrap">
+        <button class="chip" onclick="window.BoronTeX&&BoronTeX.compileNow()">Compile <kbd>Ctrl+↵</kbd></button>
+        <button class="chip" onclick="window.BoronTeX&&BoronTeX.exportPDF()">Export PDF (offline)</button>
+        <button class="chip" onclick="window.print()">Print</button>
+        <button class="chip" id="clearBtn">Clear</button>
+        <div style="font-size:12px;color:var(--muted);line-height:1.6">Autosaves to this browser. PDF is rendered <b>on-device</b> — no server, so it works on a plane. Go online once to cache the math + PDF engines, then you're fully offline-capable.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CENTER: editor -->
+<!-- EDITOR COLUMN: toolbar with template picker, font size, save and copy buttons, the
+     LaTeX textarea that becomes the code editor, and the status bar with cursor and counts.
+     Auto recompiles on typing. Spell toggles the underlines. -->
+  <div class="card editor-col">
+    <div class="card-head">Editor <span class="sp"></span>
+      <label style="display:flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0"><input type="checkbox" id="autoChk" checked> Auto</label>
+      <label style="display:flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0" title="Underline possible typos (offline dictionary; code and math are skipped)"><input type="checkbox" id="spellChk" checked> Spell</label>
+    </div>
+    <div class="toolbar">
+      <select id="templateSel"><option value="">Templates…</option><option value="article">Article</option><option value="report">Report</option><option value="beamer">Beamer</option><option value="cv">CV</option><option value="letter">Letter</option><option value="math">Math</option><option value="table">Tables</option><option value="homework">Homework</option><option value="exam">Exam</option><option value="poster">Poster</option><option value="invoice">Invoice</option><option value="book">Book</option></select>
+      <select id="fontSel"><option value="12">12px</option><option value="13.5" selected>13.5px</option><option value="15">15px</option><option value="17">17px</option></select>
+      <button class="btn small" id="texDownBtn">Save .tex</button>
+      <button class="btn small" id="htmlBtn">Save .html</button>
+      <button class="btn small" id="copyBtn">Copy</button>
+      <button class="btn small" id="printBtn">Print</button>
+    </div>
+    <div class="editor-wrap">
+      <textarea id="texInput" spellcheck="false"></textarea>
+    </div>
+    <div class="statusbar"><span id="curEl">Ln 1, Col 1</span><span id="wcEl">Words <b>0</b></span><span class="hide-m" style="margin-left:auto">offline-first · <kbd>Ctrl+S</kbd> save · <kbd>Ctrl+↵</kbd> compile · click preview to find source</span></div>
+  </div>
+<!-- DRAG GUTTER: the divider you drag to resize editor versus preview. Double click resets
+     to half and half. Desktop only, hidden on narrow screens. Logic lives in initPaneGutter. -->
+  <div class="pane-gutter" id="paneGutter" role="separator" aria-orientation="vertical" title="Drag to resize editor / preview (double-click to reset)"><span></span></div>
+
+  <!-- RIGHT: preview -->
+<!-- PREVIEW COLUMN: Preview, Logs, Info tabs, zoom buttons, paper area, log list, info page.
+     Tab clicks only swap which panel is hidden. The info page holds logo, privacy switch,
+     contributors, license note, and the LaTeX learning resource link. -->
+  <div class="card preview-col">
+    <div class="card-head">
+      <div class="preview-tabs">
+        <span class="tab active" data-tab="doc">Preview</span>
+        <span class="tab" data-tab="log">Logs</span>
+        <span class="tab" data-tab="about">Info</span>
+      </div>
+      <div class="preview-tools">
+        <button class="iconbtn" id="zoomOutBtn">−</button>
+        <span id="zoomLbl" style="font-size:12px">100%</span>
+        <button class="iconbtn" id="zoomInBtn">＋</button>
+      </div>
+    </div>
+    <div class="card-body" style="display:flex;flex-direction:column">
+      <div class="paper-wrap" id="previewScroll"><div class="paper" id="previewDoc"><p style="color:#888">Compiling…</p></div></div>
+      <div class="log" id="logEl" hidden></div>
+      <div class="log" id="helpMiniEl" hidden><div style="white-space:normal;font-family:var(--font);font-size:13px;line-height:1.65;max-width:560px;margin:0 auto;padding:8px 4px 16px">
+        <div style="text-align:center;margin:6px 0 2px">
+          <button id="privacyLogoBtn" class="logo-btn" title="Toggle privacy mode" onclick="window.BoronTeX&&BoronTeX.togglePrivacy()">
+            <img src="src/images/borontex-logo.png" alt="BoronTeX logo — click to toggle privacy mode" style="width:128px;height:128px;border-radius:50%;object-fit:cover;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.2)">
+          </button>
+          <div style="font-size:22px;font-weight:800;letter-spacing:-.3px;margin-top:10px">BoronTeX</div>
+          <div style="font-size:12.5px;color:var(--muted)">by Dining Philosophers</div>
+          <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;font-size:13px">
+            <span style="color:var(--muted)">Privacy mode</span>
+            <button id="privacySwitch" class="switch" role="switch" aria-checked="false" aria-label="Toggle privacy mode" title="Toggle privacy mode" onclick="window.BoronTeX&&BoronTeX.togglePrivacy()"><span class="knob"></span></button>
+            <b id="privacyStateEl">OFF</b>
+          </div>
+          <div style="font-size:11.5px;color:var(--muted);margin-top:4px">Tip: click the logo to toggle privacy mode</div>
+        </div>
+        <p><b>BoronTeX</b> is an open-source, lightweight, multi-platform LaTeX editor with real-time client-side compilation. It is a zero-install web solution featuring a modular code editor, live syntax preview, an AI-integrated writing assistant, and on-device PDF generation — everything runs right in your browser, on desktop or mobile, with no account and no server.</p>
+        <p>BoronTeX renders LaTeX <b>locally in your browser</b> (latex.js + KaTeX) so preview + PDF work offline. AI help needs internet. For exotic packages (tikz, minted, bibtex) use Overleaf; for everyday articles, homework, CVs and slides this is instant and private — your code never leaves the device except AI prompts you send.</p>
+        <div style="font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin:14px 0 6px">Contributors</div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div><a href="https://uzzal-portfolio.github.io/portfolio/" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700">Uzzal Chandra Boissha</a> <span style="color:var(--muted)">— System Architect of BoronTeX</span></div>
+          <div><b>Md. Mosaddek Al Hameem</b> <span style="color:var(--muted)">— Full Stack Developer of BoronTeX</span></div>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-top:14px">Free and open-source software, licensed under the <b>GNU General Public License v3 (GPLv3)</b> — free to use, study, modify and share. Full license text: <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener" style="color:var(--accent)">GPLv3</a>.</div>
+        <div style="font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin:16px 0 6px">Learn LaTeX</div>
+        <div style="background:var(--fill);border:1px solid var(--border);border-radius:12px;padding:12px 14px;font-size:12.5px;line-height:1.65">
+          <p style="margin:0 0 8px">New to BoronTeX? Open the <a href="src/docs/user-manual.html" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700">illustrated User Manual</a> — every feature explained with screenshots.</p>
+          <p style="margin:0">New to LaTeX? Start with the <a href="https://www.colorado.edu/aps/sites/default/files/attached-files/latex_primer.pdf" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700">LaTeX Primer (PDF)</a> — learning resource courtesy of the <b>University of Colorado</b>.</p>
+        </div>
+      </div></div>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM STATUS BAR: engine note, PDF note, AI hint text, privacy credit. The AI hint is
+     repainted by refreshOnline when the network or privacy mode changes. -->
+<div class="statusbar" style="height:30px;border-top:1px solid var(--border);background:var(--panel);display:flex;align-items:center;gap:12px;padding:0 12px;font-size:11.5px;color:var(--muted)">
+  <span>● engine: <b style="color:var(--text)">client-side</b> (offline ✓)</span><span class="hide-m">● PDF: <b style="color:var(--text)">on-device</b></span><span id="aiHintEl">AI online</span><span class="hide-m" style="margin-left:auto">BoronTeX · by Dining Philosophers — your code stays private</span>
+</div>
+
+<!-- AI DRAWER: floating AI button plus slide in chat panel with mode picker, quick chips,
+     message list, and input box. The panel hides the floating button while open. Send calls
+     the askAI function with the chosen mode. -->
+<button class="ai-fab" id="aiFab" title="Open AI assistant">AI</button>
+<div class="ai-panel" id="aiPanel">
+  <div class="ai-head">
+    <div style="width:36px;height:36px;border-radius:10px;background:var(--purple-soft);display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--purple-text)">AI</div>
+    <div><h3>LaTeX Copilot</h3><p id="aiHint2">Fix · explain · generate · complete</p></div>
+    <span style="flex:1"></span>
+    <button class="iconbtn" id="aiCloseBtn">✕</button>
+  </div>
+  <div style="padding:10px 12px 0;display:flex;gap:8px">
+    <select id="aiModeSel" style="flex:1">
+      <option value="chat">Chat / help</option>
+      <option value="fix">Fix errors</option>
+      <option value="explain">Explain code</option>
+      <option value="gen">Generate LaTeX</option>
+      <option value="complete">Complete / continue</option>
+    </select>
+  </div>
+  <div class="ai-quick">
+    <button class="chip" data-q="fix">Fix errors</button>
+    <button class="chip" data-q="explain">Explain</button>
+    <button class="chip" data-q="table">Table</button>
+    <button class="chip" data-q="figure">Figure</button>
+    <button class="chip" data-q="beamer">Beamer</button>
+  </div>
+  <!-- AI SETTINGS: standalone connection test + optional own key. Collapsed by default.
+       The provider label and engine note are set at runtime. A saved key lives in this
+       browser's localStorage only and is never uploaded anywhere (telemetry dumps the
+       provider NAME only, never endpoint, key or model). -->
+  <details class="ai-settings" id="aiSettings">
+    <summary>AI settings · <span id="aiProviderEl">…</span></summary>
+    <div class="ai-settings-body">
+      <div class="muted" id="aiEngineNoteEl">Checking AI engine…</div>
+      <label>Custom text endpoint (OpenAI-compatible, optional)
+        <input id="aiEndpointInput" placeholder="https://api.openai.com/v1" spellcheck="false" autocomplete="off">
+      </label>
+      <label>API key (stored in this browser only, never uploaded)
+        <input id="aiKeyInput" type="password" placeholder="sk-…" autocomplete="off" spellcheck="false">
+      </label>
+      <label>Model
+        <input id="aiModelInput" placeholder="gpt-4o-mini" spellcheck="false" autocomplete="off">
+      </label>
+      <div class="row">
+        <button class="btn small primary" id="aiSaveKeyBtn">Save</button>
+        <button class="btn small" id="aiClearKeyBtn">Clear</button>
+        <button class="btn small" id="aiTestBtn">Test connection</button>
+      </div>
+      <div class="muted" id="aiConnStatus">Not tested yet.</div>
+      <div class="row ai-settings-done">
+        <button class="btn small primary" id="aiSettingsDoneBtn">← Back to chat</button>
+      </div>
+    </div>
+  </details>
+  <div class="ai-msgs" id="aiMsgs"></div>
+  <div class="ai-input">
+    <textarea id="aiInput" placeholder="Ask… e.g. 'make a 2-col table with booktabs'"></textarea>
+    <button class="btn ai" id="aiSendBtn">Send</button>
+  </div>
+</div>
+
+<!-- HELP MODAL: cheat sheet table. Cells are filled at runtime from the CHEAT list in app.js
+     so no real LaTeX ever sits in this file. Got it button and backdrop click close it. -->
+<div class="modal" id="helpModal" hidden>
+  <div class="modal-card">
+    <h2>BoronTeX help + cheatsheet</h2>
+    <p style="color:var(--muted);font-size:13px">Realtime preview on every keystroke · PDF generated on-device (works offline) · AI needs internet.</p>
+    <table>
+      <tr><th>Want</th><th>Type</th></tr>
+      <tr><th colspan="2">Document setup</th></tr>
+      <tr><td>Title block</td><td><code data-cheat="title"></code></td></tr>
+      <tr><td>Abstract + contents</td><td><code data-cheat="doctop"></code></td></tr>
+      <tr><td>Section levels</td><td><code data-cheat="section"></code></td></tr>
+      <tr><td>Breaks + spacing</td><td><code data-cheat="breaks"></code></td></tr>
+      <tr><td>Comment out</td><td><code data-cheat="comment"></code></td></tr>
+      <tr><th colspan="2">Text</th></tr>
+      <tr><td>Bold / italic / mono / underline</td><td><code data-cheat="bold"></code></td></tr>
+      <tr><td>Font sizes</td><td><code data-cheat="sizes"></code></td></tr>
+      <tr><td>Color (xcolor)</td><td><code data-cheat="color"></code></td></tr>
+      <tr><td>Accents</td><td><code data-cheat="accents"></code></td></tr>
+      <tr><td>Footnote</td><td><code data-cheat="footnote"></code></td></tr>
+      <tr><td>Links (hyperref)</td><td><code data-cheat="links"></code></td></tr>
+      <tr><th colspan="2">Math</th></tr>
+      <tr><td>Inline / display math</td><td><code data-cheat="math"></code></td></tr>
+      <tr><td>Sub / superscript</td><td><code data-cheat="subsup"></code></td></tr>
+      <tr><td>Fraction, root, binomial</td><td><code data-cheat="frac"></code></td></tr>
+      <tr><td>Sum, integral, limit</td><td><code data-cheat="bigops"></code></td></tr>
+      <tr><td>Greek letters</td><td><code data-cheat="greek"></code></td></tr>
+      <tr><td>Upright functions</td><td><code data-cheat="funcs"></code></td></tr>
+      <tr><td>Growing delimiters</td><td><code data-cheat="delims"></code></td></tr>
+      <tr><td>Matrix</td><td><code data-cheat="matrix"></code></td></tr>
+      <tr><td>Aligned equations</td><td><code data-cheat="align"></code></td></tr>
+      <tr><td>Numbered equation</td><td><code data-cheat="equation"></code></td></tr>
+      <tr><td>Text in math</td><td><code data-cheat="textmath"></code></td></tr>
+      <tr><td>Blackboard bold</td><td><code data-cheat="bb"></code></td></tr>
+      <tr><td>Common symbols</td><td><code data-cheat="symbols"></code></td></tr>
+      <tr><td>Arrows</td><td><code data-cheat="arrows"></code></td></tr>
+      <tr><th colspan="2">Lists, tables, figures</th></tr>
+      <tr><td>Bullets</td><td><code data-cheat="list"></code></td></tr>
+      <tr><td>Numbered list</td><td><code data-cheat="enum"></code></td></tr>
+      <tr><td>Labeled list</td><td><code data-cheat="desc"></code></td></tr>
+      <tr><td>Table</td><td><code data-cheat="table"></code></td></tr>
+      <tr><td>Booktabs rules</td><td><code data-cheat="booktabs"></code></td></tr>
+      <tr><td>Span columns</td><td><code data-cheat="multicol"></code></td></tr>
+      <tr><td>Figure</td><td><code data-cheat="figure"></code></td></tr>
+      <tr><td>Image size options</td><td><code data-cheat="imgopts"></code></td></tr>
+      <tr><td>Cross-ref + cite</td><td><code data-cheat="ref"></code></td></tr>
+      <tr><th colspan="2">Blocks + slides</th></tr>
+      <tr><td>Center / quote / code</td><td><code data-cheat="blocks"></code></td></tr>
+      <tr><td>Theorem + proof</td><td><code data-cheat="thm"></code></td></tr>
+      <tr><td>Beamer slide</td><td><code data-cheat="frame"></code></td></tr>
+    </table>
+    <h3>Offline & privacy</h3>
+    <p style="font-size:13px">Preview + PDF never touch a server. Load the page once while online (caches KaTeX / latex.js / PDF engine), then disconnect — everything except AI keeps working. Your document autosaves in this browser only.</p>
+    <h3>AI examples</h3>
+    <p style="font-size:13px"><code>“Write an IEEE-style abstract about solar drones”</code><br><code>“Turn this into beamer slides”</code><br><code>“Why do I get ‘missing $ inserted’?”</code></p>
+    <div style="margin-top:12px;display:flex;gap:8px"><button class="btn primary" id="closeHelpBtn">Got it</button></div>
+  </div>
+</div>
+
+<!-- CONFIRM MODAL: custom replacement for native confirm() dialogs (New / Clear /
+     template-switch). Native dialogs can be blocked by the browser or hosting page,
+     so every destructive choice goes through askConfirm() in app.js instead. -->
+<div class="modal" id="confirmModal" hidden>
+  <div class="modal-card" style="width:min(420px,92vw)">
+    <p id="confirmMsg" style="font-size:14px;line-height:1.6;margin:2px 0 14px"></p>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn small" id="confirmCancelBtn">Cancel</button>
+      <button class="btn primary small" id="confirmOkBtn">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- TELEMETRY MODAL: hidden diagnostics opened by 7 clicks on the topbar logo.
+     Shows the full local-only telemetry JSON (document text, logs, errors, settings).
+     Never uploaded. Copy or Download to share with a developer. Wired in bindUI. -->
+<div class="modal" id="telemetryModal" hidden>
+  <div class="modal-card" style="width:min(880px,96vw)">
+    <div style="display:flex;align-items:center;gap:10px">
+      <h2 style="margin:0">Raw telemetry</h2>
+      <span class="pill ok">local-only · never uploaded</span>
+      <span style="flex:1"></span>
+      <button class="iconbtn" id="telemetryCloseBtn" title="Close">✕</button>
+    </div>
+    <p style="color:var(--muted);font-size:12.5px;margin:6px 0 4px">Hidden diagnostics (7 clicks on the topbar logo). Contains the <b>full document text</b>, lint issues, app/session logs, console lines, page errors, settings and engine flags — everything a developer needs to reproduce a bug. Image file bytes are summarized by default; tick the box to embed them in full (large).</p>
+    <div id="telemetrySummary" style="font-size:12px;color:var(--muted);margin:4px 0 8px">Collecting…</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+      <button class="btn small primary" id="telemetryRefreshBtn">Refresh</button>
+      <button class="btn small" id="telemetryCopyBtn">Copy JSON</button>
+      <button class="btn small" id="telemetryDownloadBtn">Download .json</button>
+      <label style="display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted)"><input type="checkbox" id="telemetryFullImgChk"> Include full image bytes (large)</label>
+    </div>
+    <pre id="telemetryPre" title="Raw telemetry JSON — select and copy, or use Copy JSON">Collecting…</pre>
+  </div>
+</div>
+<!-- TOAST POPUP: the small black message bubble. The toast function in app.js writes text
+     here and fades it. Only one toast shows at a time. -->
+<div class="compile-toast" id="toastEl"></div>
+<!-- MEDIA STUDIO MODAL: Image tab for AI art plus device upload, Diagram tab for flowcharts,
+     TikZ tab for drawings, figures tab for the gallery. Every control is wired in mediaBind. -->
+<div class="modal" id="mediaModal" hidden>
+  <div class="modal-card" style="width:min(880px,96vw)">
+    <div style="display:flex;align-items:center;gap:10px">
+      <h2 style="margin:0">Media Studio</h2>
+      <span style="flex:1"></span>
+      <button class="iconbtn" id="mediaCloseBtn">✕</button>
+    </div>
+    <p style="color:var(--muted);font-size:12.5px;margin:6px 0 10px">AI images, AI flowcharts and TikZ figures. Download the file, then insert a ready-made figure block. Needs internet.</p>
+    <div class="tabs" id="mediaTabs" style="display:flex;gap:6px;margin-bottom:10px">
+      <span class="tab active" data-mtab="img">Image</span>
+      <span class="tab" data-mtab="diagram">Diagram</span>
+      <span class="tab" data-mtab="tikz">TikZ</span>
+      <span class="tab" data-mtab="figs">My figures</span>
+    </div>
+    <div id="mtab-img">
+      <textarea id="imgPrompt" placeholder="Describe the image, e.g. a watercolor cat reading in a library, soft light" style="width:100%;min-height:64px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;color:var(--text);padding:9px 10px;font-size:13px;font-family:inherit;outline:none;resize:vertical"></textarea>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <select id="imgStyleSel" title="Style preset">
+          <option value="">No preset</option>
+          <option value="scientific diagram, clean vector style, white background">Scientific diagram</option>
+          <option value="flat vector illustration, minimal, white background">Flat vector</option>
+          <option value="photorealistic, high detail">Photo</option>
+          <option value="digital painting, detailed">Digital art</option>
+          <option value="simple black line icon, white background">Icon</option>
+        </select>
+        <select id="imgResSel" title="Resolution">
+          <option value="512x512">512 square</option>
+          <option value="768x768">768 square</option>
+          <option value="512x768">512x768 portrait</option>
+          <option value="768x512">768x512 landscape</option>
+        </select>
+        <input id="imgSeed" placeholder="seed or random" style="width:120px;background:var(--bg2);border:1px solid var(--border);border-radius:9px;color:var(--text);padding:7px 9px;font-size:12px;outline:none">
+        <button class="btn primary small" id="imgGenBtn">Generate</button>
+        <button class="btn small" id="imgUploadBtn" title="Upload an image from this device">Upload image</button>
+        <input type="file" id="imgUploadInput" accept="image/*" multiple hidden>
+      </div>
+      <div id="imgStatus" style="font-size:12.5px;color:var(--muted);margin-top:8px"></div>
+      <div id="imgResult" style="margin-top:8px"></div>
+    </div>
+    <div id="mtab-diagram" hidden>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input id="diagDesc" placeholder="Describe the diagram, e.g. login flow with three steps" style="flex:1;min-width:200px;background:var(--bg2);border:1px solid var(--border);border-radius:9px;color:var(--text);padding:8px 10px;font-size:13px;outline:none">
+        <button class="btn ai small" id="diagAiBtn">Write with AI</button>
+        <select id="diagSampleSel" title="Sample"><option value="">Sample…</option></select>
+      </div>
+      <textarea id="diagCode" spellcheck="false" style="width:100%;min-height:110px;margin-top:8px;background:#021014;color:#a5f3fc;border:1px solid var(--border);border-radius:10px;padding:9px 10px;font-size:12.5px;font-family:var(--mono);outline:none;resize:vertical"></textarea>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button class="btn primary small" id="diagRenderBtn">Render</button>
+        <button class="btn small" id="diagSvgBtn">SVG</button>
+        <button class="btn small" id="diagPngBtn">PNG</button>
+        <button class="btn small" id="diagInsBtn">Insert figure</button>
+      </div>
+      <div id="diagStatus" style="font-size:12px;color:var(--muted);margin-top:8px">Diagram engine: checking…</div>
+      <div id="diagExportOut" style="margin-top:10px"></div>
+      <div id="diagOut" style="margin-top:10px;background:#fff;border-radius:10px;padding:14px;overflow:auto;min-height:60px"></div>
+    </div>
+    <div id="mtab-tikz" hidden>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input id="tikzDesc" placeholder="Describe the TikZ figure, e.g. a 3-node flowchart" style="flex:1;min-width:200px;background:var(--bg2);border:1px solid var(--border);border-radius:9px;color:var(--text);padding:8px 10px;font-size:13px;outline:none">
+        <button class="btn ai small" id="tikzGenBtn">Generate TikZ</button>
+      </div>
+      <pre id="tikzOut" contenteditable="true" spellcheck="false" title="You can also paste your own tikzpicture code here" style="margin-top:8px;background:#021014;color:#a5f3fc;border:1px solid var(--border);border-radius:10px;padding:12px;font-size:12.5px;overflow:auto;white-space:pre-wrap;min-height:80px">Your TikZ code will appear here.</pre>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn primary small" id="tikzRenderBtn">Render</button>
+        <button class="btn small" id="tikzCopyBtn">Copy</button>
+        <button class="btn small primary" id="tikzInsBtn">Insert at cursor</button>
+      </div>
+      <div id="tikzRenderOut" style="margin-top:10px;background:#fff;border-radius:10px;padding:14px;overflow:auto;min-height:60px" hidden></div>
+    </div>
+    <div id="mtab-figs" hidden>
+      <div id="figGallery" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px"></div>
+      <p style="font-size:12px;color:var(--muted)">Upload images from your device or generate them — figures are cached on-device. Download each image next to your tex file, then insert the matching figure block.</p>
+    </div>
+  </div>
+</div>
+<!-- HIDDEN FILE PICKERS: opened by the Open and Upload buttons. Accept lists limit what the
+     system dialog shows. Change handlers live in bindUI and mediaBind. Never unhide these. -->
+<input type="file" id="fileInput" accept=".tex,.txt,.latex" hidden>
+
+<!-- SCRIPT LIBRARIES: editor, math, PDF, and diagram engines from public CDNs. The browser
+     caches them so the app works offline after one online load. src app.js is our own code
+     and must stay last so the libraries exist before it runs. -->
+<!-- libs (cached by browser → offline after first load) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/stex/stex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/latex.js@0.12.6/dist/latex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script src="src/dict.js"></script>
+<!-- OUR CODE: all BoronTeX logic. Open src app.js and read the guide at its top first. -->
+<script src="src/app.js"></script>
